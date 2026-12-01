@@ -1,0 +1,1355 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>project dummy ikram /1/ — Pengingat Tugas & Jadwal Belajar</title>
+    <!-- Tailwind CSS (dengan fallback aman jika dibuka offline di Chrome) -->
+    <script src="https://cdn.tailwindcss.com" onerror="window.__twFailed=true"></script>
+    <!-- Google Fonts: Plus Jakarta Sans & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons (dengan fallback aman jika offline di Chrome) -->
+    <script src="https://unpkg.com/lucide@latest" defer></script>
+    
+    <script>
+        if (window.tailwind) {
+            tailwind.config = {
+                theme: {
+                    extend: {
+                        fontFamily: {
+                            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+                            display: ['Plus Jakarta Sans', 'Inter', 'system-ui', 'sans-serif'],
+                        },
+                        colors: {
+                            cream: {
+                                50: '#FDFBF7',
+                                100: '#F7F3EB',
+                                200: '#EFE7D6',
+                                300: '#E2D4B7',
+                            },
+                            sage: {
+                                50: '#F2F6F3',
+                                100: '#E0EBE3',
+                                200: '#C3D8C9',
+                                500: '#5C836B',
+                                600: '#486955',
+                                700: '#395444',
+                                800: '#2E4337',
+                            },
+                            terracotta: {
+                                50: '#FCF5F2',
+                                100: '#F8E7E0',
+                                400: '#D97B59',
+                                500: '#C86441',
+                                600: '#AE4F2E',
+                            },
+                            charcoal: {
+                                700: '#3D3B38',
+                                800: '#2B2927',
+                                900: '#1C1B19',
+                            }
+                        }
+                    }
+                }
+            };
+        }
+
+        // Helper aman untuk merender ikon Lucide meski CDN diblokir/offline di Chrome
+        function renderSafeIcons() {
+            try {
+                if (window.lucide && typeof window.lucide.createIcons === 'function') {
+                    window.lucide.createIcons();
+                }
+            } catch (err) {
+                console.warn('Lucide icons fallback aktif:', err);
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #FDFBF7;
+            color: #2B2927;
+            font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            margin: 0;
+        }
+
+        /* Fallback layout & utilitas dasar apabila file dibuka offline tanpa akses CDN Tailwind */
+        .hidden { display: none !important; }
+        .flex { display: flex; }
+        .grid { display: grid; }
+        
+        /* Custom subtle scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #F7F3EB;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #C3D8C9;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #5C836B;
+        }
+
+        /* Pulse animation for ringing alarm */
+        @keyframes pulseRing {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(200, 100, 65, 0.7); }
+            70% { transform: scale(1); box-shadow: 0 0 0 24px rgba(200, 100, 65, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(200, 100, 65, 0); }
+        }
+        .animate-pulse-ring {
+            animation: pulseRing 2s infinite;
+        }
+
+        @keyframes gentleShake {
+            0%, 100% { transform: rotate(0deg); }
+            20% { transform: rotate(-12deg); }
+            40% { transform: rotate(12deg); }
+            60% { transform: rotate(-8deg); }
+            80% { transform: rotate(8deg); }
+        }
+        .animate-bell {
+            animation: gentleShake 1.2s ease-in-out infinite;
+        }
+
+        /* Custom Toggle Switch */
+        .toggle-checkbox:checked {
+            right: 0;
+            border-color: #5C836B;
+        }
+        .toggle-checkbox:checked + .toggle-label {
+            background-color: #5C836B;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-sage-200 selection:text-charcoal-900">
+
+    <!-- Toast Notification Container (Replaces alert) -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none max-w-sm w-full px-4 sm:px-0"></div>
+
+    <!-- Header & Hero Dashboard -->
+    <header class="bg-cream-100 border-b border-cream-200 sticky top-0 z-30 backdrop-blur-md bg-opacity-95">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                <!-- Branding -->
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <div class="w-11 h-11 rounded-2xl bg-sage-600 text-white flex items-center justify-center shadow-sm">
+                            <i data-lucide="clipboard-check" class="w-6 h-6"></i>
+                        </div>
+                        <div>
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <h1 class="font-display font-extrabold text-xl sm:text-2xl text-charcoal-900 tracking-tight">project dummy ikram /1/</h1>
+                                <span class="text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-sage-100 text-sage-700 border border-sage-200">Pengingat Tugas</span>
+                            </div>
+                            <p class="text-xs sm:text-sm text-charcoal-700">Pengingat Tugas & Jadwal Belajar</p>
+                        </div>
+                    </div>
+
+                    <!-- Mobile Test Button -->
+                    <button onclick="triggerTestAlarm()" class="md:hidden inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-terracotta-500 hover:bg-terracotta-600 text-white text-xs font-semibold shadow-sm transition active:scale-95 cursor-pointer">
+                        <i data-lucide="bell-ring" class="w-3.5 h-3.5"></i>
+                        <span>Simulasi</span>
+                    </button>
+                </div>
+
+                <!-- Live Digital Clock & Date + Desktop Simulasi -->
+                <div class="flex items-center justify-between md:justify-end gap-4 sm:gap-6 bg-white/80 px-4 py-2.5 rounded-2xl border border-cream-200 shadow-xs">
+                    <div>
+                        <div id="live-clock" class="font-display font-extrabold text-2xl sm:text-3xl text-charcoal-900 tabular-nums tracking-tight leading-none">00:00:00</div>
+                        <div id="live-date" class="text-xs font-medium text-charcoal-700 mt-1">Memuat tanggal...</div>
+                    </div>
+                    <div class="h-8 w-px bg-cream-200 hidden sm:block"></div>
+                    <button onclick="triggerTestAlarm()" class="hidden md:inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-terracotta-500 hover:bg-terracotta-600 text-white text-sm font-semibold shadow-sm transition active:scale-95 cursor-pointer">
+                        <i data-lucide="bell-ring" class="w-4 h-4"></i>
+                        <span>Simulasi Alarm Tugas</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Status Summary Cards -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-4">
+                <!-- Active Alarms Count -->
+                <div class="bg-white rounded-2xl p-3.5 border border-cream-200 flex items-center gap-3.5 shadow-2xs">
+                    <div class="w-10 h-10 rounded-xl bg-sage-50 text-sage-600 flex items-center justify-center shrink-0">
+                        <i data-lucide="alarm-clock" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <p class="text-xs font-medium text-charcoal-700">Alarm Tugas Aktif</p>
+                        <p class="font-display font-bold text-lg text-charcoal-900"><span id="stat-active-count">0</span> <span class="text-xs font-normal text-charcoal-700">jadwal</span></p>
+                    </div>
+                </div>
+
+                <!-- Next Scheduled Alarm -->
+                <div class="bg-white rounded-2xl p-3.5 border border-cream-200 flex items-center gap-3.5 shadow-2xs">
+                    <div class="w-10 h-10 rounded-xl bg-terracotta-50 text-terracotta-500 flex items-center justify-center shrink-0">
+                        <i data-lucide="clock" class="w-5 h-5"></i>
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <p class="text-xs font-medium text-charcoal-700">Tugas Berikutnya</p>
+                        <p id="stat-next-alarm" class="font-display font-bold text-sm sm:text-base text-charcoal-900 truncate">Tidak ada jadwal</p>
+                    </div>
+                </div>
+
+                <!-- Daily Task Progress -->
+                <div class="bg-white rounded-2xl p-3.5 border border-cream-200 flex flex-col justify-center shadow-2xs">
+                    <div class="flex items-center justify-between mb-1.5">
+                        <span class="text-xs font-medium text-charcoal-700 flex items-center gap-1.5">
+                            <i data-lucide="sparkles" class="w-3.5 h-3.5 text-sage-600"></i>
+                            Penyelesaian Tugas Hari Ini
+                        </span>
+                        <span class="text-xs font-bold text-sage-700"><span id="stat-completed-count">0</span>/<span id="stat-target-count">5</span> Tugas</span>
+                    </div>
+                    <div class="w-full bg-cream-200 rounded-full h-2.5 overflow-hidden">
+                        <div id="stat-progress-bar" class="bg-sage-600 h-2.5 rounded-full transition-all duration-500" style="width: 0%"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 space-y-8">
+
+        <!-- Helper Bar: Unduh File HTML & Panduan Buka di Chrome -->
+        <section class="bg-sage-50 border border-sage-200 rounded-2xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div class="text-xs sm:text-sm text-charcoal-800 space-y-0.5">
+                <p class="font-bold text-sage-800 flex items-center gap-1.5">
+                    <i data-lucide="chrome" class="w-4 h-4 text-sage-700"></i>
+                    <span>Cara Buka & Ekspor ke Google Chrome</span>
+                </p>
+                <p class="text-xs text-charcoal-700">
+                    Jika Anda berada di panel pratinjau editor, klik <strong>Unduh HTML (.html)</strong> lalu klik ganda file yang terunduh (atau tekan <kbd class="px-1.5 py-0.5 bg-white border border-cream-300 rounded text-[11px] font-semibold">Ctrl + O</kbd> di Chrome) agar berjalan langsung sebagai halaman penuh.
+                </p>
+            </div>
+            <button type="button" onclick="downloadStandaloneHtml()" class="shrink-0 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-sage-700 hover:bg-sage-800 text-white text-xs font-bold shadow-2xs transition active:scale-95 cursor-pointer">
+                <i data-lucide="download" class="w-4 h-4"></i>
+                <span>Unduh HTML (.html)</span>
+            </button>
+        </section>
+
+        <!-- Section 1: Preset Task Reminder Templates -->
+        <section>
+            <div class="flex items-center justify-between mb-3">
+                <div>
+                    <h2 class="font-display font-bold text-lg text-charcoal-900 flex items-center gap-2">
+                        <i data-lucide="zap" class="w-5 h-5 text-terracotta-500"></i>
+                        Template Pengingat Tugas Cepat
+                    </h2>
+                    <p class="text-xs sm:text-sm text-charcoal-700">Tambahkan pengingat tugas & belajar harian dengan sekali klik</p>
+                </div>
+            </div>
+
+            <div id="presets-container" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                <!-- Populated dynamically via JS -->
+            </div>
+        </section>
+
+        <!-- Section 2: Two-Column Workspace (Creator Form + Active Alarms List) -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            
+            <!-- Left Column: Custom Task Alarm Creator / Editor -->
+            <section class="lg:col-span-5 bg-white rounded-3xl border border-cream-200 p-5 sm:p-6 shadow-xs">
+                <div class="flex items-center justify-between mb-5">
+                    <h2 id="form-title" class="font-display font-bold text-lg text-charcoal-900 flex items-center gap-2">
+                        <i data-lucide="plus-circle" class="w-5 h-5 text-sage-600"></i>
+                        Buat Alarm Tugas
+                    </h2>
+                    <button id="cancel-edit-btn" onclick="resetForm()" class="hidden text-xs font-semibold text-terracotta-600 hover:underline cursor-pointer">
+                        Batal Edit
+                    </button>
+                </div>
+
+                <form id="alarm-form" onsubmit="handleFormSubmit(event)" class="space-y-4">
+                    <input type="hidden" id="edit-alarm-id" value="">
+
+                    <!-- Time Picker -->
+                    <div>
+                        <label for="alarm-time" class="block text-xs font-semibold uppercase tracking-wider text-charcoal-700 mb-1.5">Waktu Pengingat</label>
+                        <div class="relative">
+                            <input type="time" id="alarm-time" required value="19:00"
+                                class="w-full px-4 py-3 rounded-2xl bg-cream-50 border border-cream-300 font-display font-bold text-2xl text-charcoal-900 focus:outline-none focus:ring-2 focus:ring-sage-500 focus:border-sage-500 transition">
+                        </div>
+                    </div>
+
+                    <!-- Task Title / Label -->
+                    <div>
+                        <label for="alarm-label" class="block text-xs font-semibold uppercase tracking-wider text-charcoal-700 mb-1.5">Judul Tugas / Materi</label>
+                        <input type="text" id="alarm-label" required placeholder="Contoh: Kerjakan Latihan Soal Matematika Bab 3"
+                            class="w-full px-4 py-2.5 rounded-xl bg-cream-50 border border-cream-300 text-sm text-charcoal-900 placeholder:text-charcoal-700/50 focus:outline-none focus:ring-2 focus:ring-sage-500 transition">
+                    </div>
+
+                    <!-- Subject / Category -->
+                    <div>
+                        <label for="alarm-room" class="block text-xs font-semibold uppercase tracking-wider text-charcoal-700 mb-1.5">Kategori / Mata Pelajaran</label>
+                        <select id="alarm-room" class="w-full px-4 py-2.5 rounded-xl bg-cream-50 border border-cream-300 text-sm font-medium text-charcoal-900 focus:outline-none focus:ring-2 focus:ring-sage-500 transition">
+                            <option value="Tugas Sekolah / SMK">🏫 Tugas Sekolah / SMK</option>
+                            <option value="PR & Latihan Soal">📝 PR & Latihan Soal</option>
+                            <option value="Proyek & Seni">🎨 Proyek & Seni</option>
+                            <option value="Ulangan / Persiapan">📚 Ulangan / Persiapan</option>
+                            <option value="Review Materi">🧠 Review Materi</option>
+                            <option value="Lainnya">📌 Lainnya</option>
+                        </select>
+                    </div>
+
+                    <!-- Repeat Days -->
+                    <div>
+                        <div class="flex items-center justify-between mb-1.5">
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-charcoal-700">Hari Pengulangan</label>
+                            <button type="button" onclick="selectEveryDay()" class="text-[11px] font-semibold text-sage-600 hover:text-sage-800 cursor-pointer">Setiap Hari</button>
+                        </div>
+                        <div class="grid grid-cols-7 gap-1.5" id="days-selector">
+                            <button type="button" data-day="1" class="day-btn py-2 rounded-xl text-xs font-bold border border-cream-300 bg-cream-50 text-charcoal-700 transition cursor-pointer">Sen</button>
+                            <button type="button" data-day="2" class="day-btn py-2 rounded-xl text-xs font-bold border border-cream-300 bg-cream-50 text-charcoal-700 transition cursor-pointer">Sel</button>
+                            <button type="button" data-day="3" class="day-btn py-2 rounded-xl text-xs font-bold border border-cream-300 bg-cream-50 text-charcoal-700 transition cursor-pointer">Rab</button>
+                            <button type="button" data-day="4" class="day-btn py-2 rounded-xl text-xs font-bold border border-cream-300 bg-cream-50 text-charcoal-700 transition cursor-pointer">Kam</button>
+                            <button type="button" data-day="5" class="day-btn py-2 rounded-xl text-xs font-bold border border-cream-300 bg-cream-50 text-charcoal-700 transition cursor-pointer">Jum</button>
+                            <button type="button" data-day="6" class="day-btn py-2 rounded-xl text-xs font-bold border border-cream-300 bg-cream-50 text-charcoal-700 transition cursor-pointer">Sab</button>
+                            <button type="button" data-day="0" class="day-btn py-2 rounded-xl text-xs font-bold border border-cream-300 bg-cream-50 text-charcoal-700 transition cursor-pointer">Min</button>
+                        </div>
+                        <p id="repeat-hint" class="text-[11px] text-charcoal-700 mt-1">Kosongkan untuk: <span class="font-semibold">Sekali Saja</span></p>
+                    </div>
+
+                    <!-- Sound Selection & Preview -->
+                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+                        <div class="sm:col-span-8">
+                            <label for="alarm-sound" class="block text-xs font-semibold uppercase tracking-wider text-charcoal-700 mb-1.5">Nada Dering</label>
+                            <select id="alarm-sound" class="w-full px-3.5 py-2.5 rounded-xl bg-cream-50 border border-cream-300 text-sm font-medium text-charcoal-900 focus:outline-none focus:ring-2 focus:ring-sage-500 transition">
+                                <option value="lonceng">🔔 Lonceng Lembut</option>
+                                <option value="melodi">🎵 Melodi Fokus</option>
+                                <option value="tegas">⏰ Nada Tegas</option>
+                                <option value="gong">🧘 Gong Santai</option>
+                            </select>
+                        </div>
+                        <div class="sm:col-span-4">
+                            <button type="button" id="preview-sound-btn" onclick="previewSelectedSound()" class="w-full py-2.5 px-3 rounded-xl bg-sage-100 hover:bg-sage-200 text-sage-800 text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer">
+                                <i data-lucide="volume-2" class="w-4 h-4"></i>
+                                <span>Tes Suara</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Snooze Duration & Checklist Notes -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label for="alarm-snooze" class="block text-xs font-semibold uppercase tracking-wider text-charcoal-700 mb-1.5">Durasi Tunda (Snooze)</label>
+                            <select id="alarm-snooze" class="w-full px-3.5 py-2.5 rounded-xl bg-cream-50 border border-cream-300 text-sm font-medium text-charcoal-900 focus:outline-none focus:ring-2 focus:ring-sage-500 transition">
+                                <option value="5">5 Menit</option>
+                                <option value="10" selected>10 Menit</option>
+                                <option value="15">15 Menit</option>
+                                <option value="30">30 Menit</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="alarm-notes" class="block text-xs font-semibold uppercase tracking-wider text-charcoal-700 mb-1.5">Sub-Tugas / Langkah</label>
+                            <input type="text" id="alarm-notes" placeholder="Pisahkan dengan koma..."
+                                class="w-full px-3.5 py-2.5 rounded-xl bg-cream-50 border border-cream-300 text-sm text-charcoal-900 placeholder:text-charcoal-700/50 focus:outline-none focus:ring-2 focus:ring-sage-500 transition">
+                        </div>
+                    </div>
+
+                    <!-- Submit Button -->
+                    <button type="submit" id="submit-btn" class="w-full py-3.5 px-5 rounded-2xl bg-sage-600 hover:bg-sage-700 text-white font-display font-bold text-sm shadow-sm transition active:scale-[0.99] flex items-center justify-center gap-2 cursor-pointer mt-2">
+                        <i data-lucide="check" class="w-4 h-4"></i>
+                        <span>Simpan Jadwal Tugas</span>
+                    </button>
+                </form>
+            </section>
+
+            <!-- Right Column: Active Alarms List -->
+            <section class="lg:col-span-7 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h2 class="font-display font-bold text-lg text-charcoal-900 flex items-center gap-2">
+                            <i data-lucide="list-checks" class="w-5 h-5 text-sage-600"></i>
+                            Daftar Pengingat Tugas
+                        </h2>
+                        <p class="text-xs sm:text-sm text-charcoal-700">Kelola alarm tugas aktif, hitung mundur, dan filter berdasarkan kategori</p>
+                    </div>
+
+                    <!-- Category Filter -->
+                    <select id="filter-room" onchange="renderAlarms()" class="px-3 py-2 rounded-xl bg-white border border-cream-200 text-xs font-semibold text-charcoal-800 focus:outline-none focus:ring-2 focus:ring-sage-500">
+                        <option value="ALL">Semua Kategori</option>
+                        <option value="Tugas Sekolah / SMK">🏫 Tugas Sekolah / SMK</option>
+                        <option value="PR & Latihan Soal">📝 PR & Latihan Soal</option>
+                        <option value="Proyek & Seni">🎨 Proyek & Seni</option>
+                        <option value="Ulangan / Persiapan">📚 Ulangan / Persiapan</option>
+                        <option value="Review Materi">🧠 Review Materi</option>
+                        <option value="Lainnya">📌 Lainnya</option>
+                    </select>
+                </div>
+
+                <!-- Alarms List Container -->
+                <div id="alarms-list" class="space-y-3">
+                    <!-- Rendered dynamically -->
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-cream-100 border-t border-cream-200 py-5 mt-12">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-charcoal-700">
+            <p class="font-medium">📚 <strong class="text-charcoal-900">project dummy ikram /1/</strong> — Fokus kerjakan tugas tepat waktu setiap hari.</p>
+            <div class="flex items-center gap-4 flex-wrap">
+                <button onclick="resetDailyProgress()" class="hover:text-terracotta-600 underline transition cursor-pointer">Reset Progres Hari Ini</button>
+                <span>•</span>
+                <span>Tersimpan otomatis di browser</span>
+            </div>
+        </div>
+    </footer>
+
+    <!-- FULL-SCREEN ALARM RINGING MODAL OVERLAY -->
+    <div id="ringing-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-charcoal-900/85 backdrop-blur-md p-4">
+        <div class="bg-cream-50 border-2 border-terracotta-400 rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl text-center relative overflow-hidden">
+            <!-- Decorative top accent bar -->
+            <div class="absolute top-0 inset-x-0 h-2 bg-gradient-to-r from-sage-500 via-terracotta-500 to-sage-500"></div>
+
+            <!-- Category Badge & Ringing Icon -->
+            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-terracotta-100 text-terracotta-600 text-xs font-bold uppercase tracking-wider mb-5">
+                <span id="ring-room-badge">📝 PR & Latihan Soal</span>
+            </div>
+
+            <div class="w-20 h-20 mx-auto rounded-full bg-terracotta-500 text-white flex items-center justify-center mb-5 animate-pulse-ring shadow-lg">
+                <i data-lucide="bell-ring" class="w-10 h-10 animate-bell"></i>
+            </div>
+
+            <!-- Triggered Time & Task Title -->
+            <div id="ring-time" class="font-display font-extrabold text-4xl sm:text-5xl text-charcoal-900 tracking-tight mb-2">19:00</div>
+            <h3 id="ring-title" class="font-display font-bold text-xl sm:text-2xl text-charcoal-900 mb-4">Kerjakan PR & Latihan Soal</h3>
+
+            <!-- Interactive Sub-Task Checklist inside Ringing Modal -->
+            <div class="bg-white rounded-2xl border border-cream-200 p-4 text-left mb-6 shadow-2xs">
+                <p class="text-xs font-bold uppercase tracking-wider text-charcoal-700 mb-2.5 flex items-center gap-1.5">
+                    <i data-lucide="check-square" class="w-4 h-4 text-sage-600"></i>
+                    Daftar Langkah Tugas:
+                </p>
+                <div id="ring-checklist" class="space-y-2">
+                    <!-- Checklist items injected here -->
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <button onclick="snoozeActiveAlarm()" class="py-3.5 px-5 rounded-2xl bg-cream-200 hover:bg-cream-300 text-charcoal-900 font-display font-bold text-sm transition flex items-center justify-center gap-2 cursor-pointer">
+                    <i data-lucide="alarm-clock-plus" class="w-4 h-4"></i>
+                    <span id="ring-snooze-label">Tunda (10 Menit)</span>
+                </button>
+                <button onclick="completeActiveAlarm()" class="py-3.5 px-5 rounded-2xl bg-sage-600 hover:bg-sage-700 text-white font-display font-bold text-sm shadow-md transition flex items-center justify-center gap-2 cursor-pointer">
+                    <i data-lucide="sparkles" class="w-4 h-4"></i>
+                    <span>Tugas Selesai!</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. DATA & KONFIGURASI AWAL
+        // ==========================================
+        const STORAGE_KEY_ALARMS = 'project_dummy_ikram_1_alarms_v1';
+        const STORAGE_KEY_STATS = 'project_dummy_ikram_1_stats_v1';
+
+        const DAYS_MAP = {
+            1: 'Sen', 2: 'Sel', 3: 'Rab', 4: 'Kam', 5: 'Jum', 6: 'Sab', 0: 'Min'
+        };
+
+        const ROOM_META = {
+            'Tugas Sekolah / SMK': { icon: '🏫', color: 'bg-indigo-50 text-indigo-700 border-indigo-200' },
+            'PR & Latihan Soal': { icon: '📝', color: 'bg-amber-50 text-amber-700 border-amber-200' },
+            'Proyek & Seni': { icon: '🎨', color: 'bg-sage-50 text-sage-700 border-sage-200' },
+            'Ulangan / Persiapan': { icon: '📚', color: 'bg-sky-50 text-sky-700 border-sky-200' },
+            'Review Materi': { icon: '🧠', color: 'bg-terracotta-50 text-terracotta-600 border-terracotta-200' },
+            'Lainnya': { icon: '📌', color: 'bg-stone-100 text-stone-700 border-stone-200' }
+        };
+
+        const SOUND_LABELS = {
+            'lonceng': '🔔 Lonceng Lembut',
+            'melodi': '🎵 Melodi Fokus',
+            'tegas': '⏰ Nada Tegas',
+            'gong': '🧘 Gong Santai'
+        };
+
+        // Preset Task Reminder Templates
+        const PRESET_TEMPLATES = [
+            {
+                id: 'preset-1',
+                time: '16:00',
+                label: 'Kerjakan PR & Latihan Soal',
+                room: 'PR & Latihan Soal',
+                days: [1, 2, 3, 4, 5],
+                sound: 'melodi',
+                snooze: 10,
+                checklist: ['Buka catatan & soal dari guru', 'Kerjakan soal yang paling dipahami dulu', 'Periksa kembali jawaban sebelum selesai']
+            },
+            {
+                id: 'preset-2',
+                time: '17:30',
+                label: 'Cicil Tugas Proyek / Seni',
+                room: 'Proyek & Seni',
+                days: [1, 2, 3, 4, 5, 6],
+                sound: 'lonceng',
+                snooze: 15,
+                checklist: ['Siapkan bahan & alat kerja', 'Selesaikan minimal 1 bagian progres hari ini', 'Rapikan alat setelah selesai mencicil']
+            },
+            {
+                id: 'preset-3',
+                time: '19:30',
+                label: 'Review Catatan Pelajaran',
+                room: 'Review Materi',
+                days: [1, 2, 3, 4, 5, 0],
+                sound: 'lonceng',
+                snooze: 10,
+                checklist: ['Baca ulang ringkasan materi hari ini', 'Tandai bagian yang masih membingungkan', 'Buat rangkuman poin utama']
+            },
+            {
+                id: 'preset-4',
+                time: '20:45',
+                label: 'Siapkan Buku & Alat Tulis Besok',
+                room: 'Tugas Sekolah / SMK',
+                days: [0, 1, 2, 3, 4],
+                sound: 'gong',
+                snooze: 5,
+                checklist: ['Cek jadwal pelajaran esok hari', 'Masukkan buku & tugas yang dikumpulkan', 'Siapkan pulpen, penggaris & perlengkapan']
+            },
+            {
+                id: 'preset-5',
+                time: '21:15',
+                label: 'Cek Deadline Tugas Harian',
+                room: 'Ulangan / Persiapan',
+                days: [1, 2, 3, 4, 5, 6, 0],
+                sound: 'tegas',
+                snooze: 10,
+                checklist: ['Periksa daftar tugas & tenggat waktu terdekat', 'Pastikan file/tugas sudah tersimpan rapi', 'Jadwalkan prioritas untuk besok']
+            }
+        ];
+
+        // State Aplikasi
+        let alarms = [];
+        let selectedFormDays = [];
+        let activeRingingAlarm = null;
+        let lastTriggeredMinuteKey = '';
+        let dailyStats = {
+            date: new Date().toDateString(),
+            completedCount: 0,
+            targetCount: 5
+        };
+
+        // Fallback penyimpanan memori apabila localStorage diblokir pada konteks tertentu
+        let memoryStorage = {
+            alarms: null,
+            stats: null
+        };
+
+        // ==========================================
+        // 2. WEB AUDIO API SYNTHESIZER (TANPA URL EKSTERNAL)
+        // ==========================================
+        let audioCtx = null;
+        let ringInterval = null;
+
+        function initAudioContext() {
+            try {
+                if (!audioCtx) {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    if (AudioContext) {
+                        audioCtx = new AudioContext();
+                    }
+                }
+                if (audioCtx && audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+            } catch (err) {
+                console.warn('Web Audio API tidak tersedia:', err);
+            }
+        }
+
+        function playTone(freq, startTime, duration, type = 'sine', volume = 0.25) {
+            if (!audioCtx) return;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, startTime);
+
+            gain.gain.setValueAtTime(0.001, startTime);
+            gain.gain.exponentialRampToValueAtTime(volume, startTime + 0.04);
+            gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            osc.start(startTime);
+            osc.stop(startTime + duration + 0.05);
+        }
+
+        function playChimePattern(soundType) {
+            try {
+                initAudioContext();
+                if (!audioCtx) return;
+                const now = audioCtx.currentTime;
+
+                switch (soundType) {
+                    case 'lonceng': // Lonceng Lembut (Soft Bell)
+                        playTone(587.33, now, 1.2, 'sine', 0.28);       // D5
+                        playTone(880.00, now + 0.25, 1.4, 'sine', 0.22); // A5
+                        playTone(1174.66, now + 0.5, 1.6, 'sine', 0.15); // D6
+                        break;
+
+                    case 'melodi': // Melodi Fokus (Calm Focus Arpeggio)
+                        playTone(523.25, now, 0.4, 'triangle', 0.22);        // C5
+                        playTone(659.25, now + 0.22, 0.4, 'triangle', 0.22); // E5
+                        playTone(783.99, now + 0.44, 0.4, 'triangle', 0.22); // G5
+                        playTone(1046.50, now + 0.66, 0.9, 'sine', 0.25);    // C6
+                        break;
+
+                    case 'tegas': // Nada Tegas (Crisp Double Chime)
+                        playTone(880.00, now, 0.18, 'triangle', 0.3);
+                        playTone(880.00, now + 0.24, 0.18, 'triangle', 0.3);
+                        playTone(1046.50, now + 0.55, 0.45, 'triangle', 0.32);
+                        break;
+
+                    case 'gong': // Gong Santai (Warm Deep Singing Bowl)
+                        playTone(261.63, now, 2.5, 'sine', 0.32); // C4
+                        playTone(392.00, now + 0.05, 2.2, 'sine', 0.16); // G4
+                        playTone(523.25, now + 0.1, 1.8, 'sine', 0.10);  // C5
+                        break;
+
+                    default:
+                        playTone(659.25, now, 0.8, 'sine', 0.25);
+                }
+            } catch (err) {
+                console.warn('Audio playback prevented:', err);
+            }
+        }
+
+        function startRingingAudioLoop(soundType) {
+            stopRingingAudioLoop();
+            playChimePattern(soundType);
+            const intervalMs = soundType === 'gong' ? 3200 : 2400;
+            ringInterval = setInterval(() => {
+                playChimePattern(soundType);
+            }, intervalMs);
+        }
+
+        function stopRingingAudioLoop() {
+            if (ringInterval) {
+                clearInterval(ringInterval);
+                ringInterval = null;
+            }
+        }
+
+        function previewSelectedSound() {
+            const soundType = document.getElementById('alarm-sound').value;
+            playChimePattern(soundType);
+            showToast(`Memutar pratinjau: ${SOUND_LABELS[soundType]}`, 'info');
+        }
+
+        // ==========================================
+        // 3. PENYIMPANAN LOKAL AMAN (LOCALSTORAGE + FALLBACK)
+        // ==========================================
+        function readStorageItem(key) {
+            try {
+                if (window.localStorage) {
+                    return window.localStorage.getItem(key);
+                }
+            } catch (err) {
+                console.warn('Akses localStorage dibatasi browser, memakai memori sesi:', err);
+            }
+            return key === STORAGE_KEY_ALARMS ? memoryStorage.alarms : memoryStorage.stats;
+        }
+
+        function writeStorageItem(key, value) {
+            if (key === STORAGE_KEY_ALARMS) {
+                memoryStorage.alarms = value;
+            } else {
+                memoryStorage.stats = value;
+            }
+            try {
+                if (window.localStorage) {
+                    window.localStorage.setItem(key, value);
+                }
+            } catch (err) {
+                console.warn('Gagal menyimpan ke localStorage, tersimpan di memori sesi:', err);
+            }
+        }
+
+        function getDefaultAlarms() {
+            return [
+                {
+                    id: 'init-1',
+                    time: '16:00',
+                    label: 'Kerjakan PR & Latihan Soal',
+                    room: 'PR & Latihan Soal',
+                    days: [1, 2, 3, 4, 5],
+                    sound: 'melodi',
+                    snooze: 10,
+                    enabled: true,
+                    checklist: ['Buka catatan & soal dari guru', 'Kerjakan soal yang paling dipahami dulu', 'Periksa kembali jawaban sebelum selesai']
+                },
+                {
+                    id: 'init-2',
+                    time: '20:45',
+                    label: 'Siapkan Buku & Alat Tulis Besok',
+                    room: 'Tugas Sekolah / SMK',
+                    days: [0, 1, 2, 3, 4, 5, 6],
+                    sound: 'gong',
+                    snooze: 5,
+                    enabled: true,
+                    checklist: ['Cek jadwal pelajaran esok hari', 'Masukkan buku & tugas yang dikumpulkan', 'Siapkan pulpen, penggaris & perlengkapan']
+                }
+            ];
+        }
+
+        function loadState() {
+            try {
+                const savedAlarms = readStorageItem(STORAGE_KEY_ALARMS);
+                if (savedAlarms) {
+                    const parsedAlarms = JSON.parse(savedAlarms);
+                    alarms = Array.isArray(parsedAlarms) ? parsedAlarms : getDefaultAlarms();
+                } else {
+                    alarms = getDefaultAlarms();
+                    saveAlarms();
+                }
+
+                const savedStats = readStorageItem(STORAGE_KEY_STATS);
+                const todayStr = new Date().toDateString();
+                if (savedStats) {
+                    const parsed = JSON.parse(savedStats);
+                    if (parsed && parsed.date === todayStr) {
+                        dailyStats = {
+                            date: todayStr,
+                            completedCount: Number(parsed.completedCount) || 0,
+                            targetCount: Math.max(5, alarms.filter(a => a.enabled).length)
+                        };
+                    } else {
+                        dailyStats = { date: todayStr, completedCount: 0, targetCount: Math.max(5, alarms.filter(a => a.enabled).length) };
+                        saveStats();
+                    }
+                }
+            } catch (e) {
+                console.error('Gagal memuat data, menggunakan jadwal default:', e);
+                alarms = getDefaultAlarms();
+            }
+        }
+
+        function saveAlarms() {
+            writeStorageItem(STORAGE_KEY_ALARMS, JSON.stringify(alarms));
+            updateDashboardStats();
+        }
+
+        function saveStats() {
+            writeStorageItem(STORAGE_KEY_STATS, JSON.stringify(dailyStats));
+            updateDashboardStats();
+        }
+
+        // ==========================================
+        // 4. EKSPOR FILE HTML MANDIRI UNTUK CHROME
+        // ==========================================
+        function downloadStandaloneHtml() {
+            try {
+                const htmlContent = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+                const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = 'project-dummy-ikram-1.html';
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+                showToast('File "project-dummy-ikram-1.html" diunduh. Klik ganda untuk membuka di Chrome!', 'success');
+            } catch (err) {
+                console.error('Gagal mengunduh file HTML:', err);
+                showToast('Tidak dapat mengunduh otomatis di lingkungan ini. Salin kode dari editor lalu simpan sebagai .html.', 'info');
+            }
+        }
+
+        // ==========================================
+        // 5. JAM DIGITAL & PEMERIKSAAN ALARM REAL-TIME
+        // ==========================================
+        function updateClockAndCheckAlarms() {
+            const now = new Date();
+
+            // Format Jam HH:MM:SS
+            const hours = String(now.getHours()).padStart(2, '0');
+            const minutes = String(now.getMinutes()).padStart(2, '0');
+            const seconds = String(now.getSeconds()).padStart(2, '0');
+            const currentHHMM = `${hours}:${minutes}`;
+
+            document.getElementById('live-clock').textContent = `${hours}:${minutes}:${seconds}`;
+
+            // Format Tanggal Bahasa Indonesia
+            const dateOptions = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' };
+            const formattedDate = now.toLocaleDateString('id-ID', dateOptions);
+            document.getElementById('live-date').textContent = formattedDate;
+
+            // Update countdown setiap menit atau detik ke-0
+            if (seconds === '00') {
+                renderAlarms();
+                updateDashboardStats();
+            }
+
+            // Cek apakah ada alarm yang cocok pada detik ke-00
+            const minuteKey = `${now.toDateString()}-${currentHHMM}`;
+            if (seconds === '00' && lastTriggeredMinuteKey !== minuteKey) {
+                const currentDay = now.getDay(); // 0 = Minggu, 1 = Senin, dst.
+                const matchingAlarm = alarms.find(alarm => {
+                    if (!alarm.enabled) return false;
+                    if (alarm.time !== currentHHMM) return false;
+                    return alarm.days.length === 0 || alarm.days.includes(currentDay);
+                });
+
+                if (matchingAlarm) {
+                    lastTriggeredMinuteKey = minuteKey;
+                    triggerAlarmOverlay(matchingAlarm);
+
+                    if (matchingAlarm.days.length === 0) {
+                        matchingAlarm.enabled = false;
+                        saveAlarms();
+                        renderAlarms();
+                    }
+                }
+            }
+        }
+
+        // ==========================================
+        // 6. PERHITUNGAN WAKTU MUNDUR & STATUS
+        // ==========================================
+        function getNextTriggerDate(alarm) {
+            const now = new Date();
+            const [targetH, targetM] = alarm.time.split(':').map(Number);
+
+            for (let offset = 0; offset <= 7; offset++) {
+                const candidate = new Date(now);
+                candidate.setDate(now.getDate() + offset);
+                candidate.setHours(targetH, targetM, 0, 0);
+
+                if (candidate <= now) continue;
+
+                const dayOfWeek = candidate.getDay();
+                if (alarm.days.length === 0 || alarm.days.includes(dayOfWeek)) {
+                    return candidate;
+                }
+            }
+            return null;
+        }
+
+        function formatCountdown(targetDate) {
+            if (!targetDate) return 'Nonaktif';
+            const now = new Date();
+            const diffMs = targetDate - now;
+            if (diffMs <= 0) return 'Sebentar lagi';
+
+            const totalMins = Math.ceil(diffMs / 60000);
+            const days = Math.floor(totalMins / (60 * 24));
+            const hours = Math.floor((totalMins % (60 * 24)) / 60);
+            const mins = totalMins % 60;
+
+            if (days > 0) return `Dalam ${days} hari ${hours} jam`;
+            if (hours > 0) return `Dalam ${hours} jam ${mins} mnt`;
+            return `Dalam ${mins} menit`;
+        }
+
+        function updateDashboardStats() {
+            const activeAlarms = alarms.filter(a => a.enabled);
+            document.getElementById('stat-active-count').textContent = activeAlarms.length;
+
+            let nearest = null;
+            let nearestDate = null;
+
+            activeAlarms.forEach(alarm => {
+                const nextDate = getNextTriggerDate(alarm);
+                if (nextDate && (!nearestDate || nextDate < nearestDate)) {
+                    nearestDate = nextDate;
+                    nearest = alarm;
+                }
+            });
+
+            const nextEl = document.getElementById('stat-next-alarm');
+            if (nearest && nearestDate) {
+                nextEl.textContent = `${nearest.time} • ${nearest.label}`;
+            } else {
+                nextEl.textContent = 'Tidak ada tugas aktif';
+            }
+
+            const target = Math.max(5, activeAlarms.length);
+            dailyStats.targetCount = target;
+            document.getElementById('stat-completed-count').textContent = dailyStats.completedCount;
+            document.getElementById('stat-target-count').textContent = target;
+
+            const pct = Math.min(100, Math.round((dailyStats.completedCount / target) * 100));
+            document.getElementById('stat-progress-bar').style.width = `${pct}%`;
+        }
+
+        // ==========================================
+        // 7. RENDER PRESETS & DAFTAR ALARM TUGAS
+        // ==========================================
+        function renderPresets() {
+            const container = document.getElementById('presets-container');
+            container.innerHTML = PRESET_TEMPLATES.map(preset => {
+                const meta = ROOM_META[preset.room] || ROOM_META['Lainnya'];
+                return `
+                    <div class="bg-white rounded-2xl p-4 border border-cream-200 hover:border-sage-400 shadow-2xs transition flex flex-col justify-between group">
+                        <div>
+                            <div class="flex items-center justify-between gap-2 mb-2">
+                                <span class="text-xs font-bold px-2.5 py-0.5 rounded-full border ${meta.color}">
+                                    ${meta.icon} ${preset.room}
+                                </span>
+                                <span class="font-display font-extrabold text-sm text-charcoal-900">${preset.time}</span>
+                            </div>
+                            <h3 class="font-display font-bold text-sm text-charcoal-900 leading-snug mb-3 group-hover:text-sage-700 transition">
+                                ${preset.label}
+                            </h3>
+                        </div>
+                        <button onclick="addPresetAlarm('${preset.id}')"
+                            class="w-full py-2 px-3 rounded-xl bg-cream-100 hover:bg-sage-600 text-charcoal-800 hover:text-white text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer">
+                            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                            <span>Tambah Jadwal</span>
+                        </button>
+                    </div>
+                `;
+            }).join('');
+            renderSafeIcons();
+        }
+
+        function addPresetAlarm(presetId) {
+            initAudioContext();
+            const preset = PRESET_TEMPLATES.find(p => p.id === presetId);
+            if (!preset) return;
+
+            const newAlarm = {
+                id: 'alarm-' + Date.now(),
+                time: preset.time,
+                label: preset.label,
+                room: preset.room,
+                days: [...preset.days],
+                sound: preset.sound,
+                snooze: preset.snooze,
+                enabled: true,
+                checklist: [...preset.checklist]
+            };
+
+            alarms.push(newAlarm);
+            sortAlarms();
+            saveAlarms();
+            renderAlarms();
+            showToast(`Ditambahkan: "${preset.label}" (${preset.time})`, 'success');
+        }
+
+        function sortAlarms() {
+            alarms.sort((a, b) => a.time.localeCompare(b.time));
+        }
+
+        function formatDaysText(days) {
+            if (!days || days.length === 0) return 'Sekali Saja';
+            if (days.length === 7) return 'Setiap Hari';
+            const ordered = [1, 2, 3, 4, 5, 6, 0].filter(d => days.includes(d));
+            return ordered.map(d => DAYS_MAP[d]).join(', ');
+        }
+
+        function renderAlarms() {
+            const container = document.getElementById('alarms-list');
+            const filterRoom = document.getElementById('filter-room').value;
+
+            const filtered = filterRoom === 'ALL'
+                ? alarms
+                : alarms.filter(a => a.room === filterRoom);
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-white rounded-3xl border border-dashed border-cream-300 p-8 text-center">
+                        <div class="w-12 h-12 rounded-2xl bg-cream-100 text-charcoal-700 mx-auto flex items-center justify-center mb-3">
+                            <i data-lucide="calendar-off" class="w-6 h-6"></i>
+                        </div>
+                        <h3 class="font-display font-bold text-base text-charcoal-900 mb-1">Belum ada jadwal tugas</h3>
+                        <p class="text-xs text-charcoal-700 max-w-xs mx-auto">Pilih salah satu Template Pengingat Tugas Cepat di atas atau buat alarm tugas baru di sebelah kiri.</p>
+                    </div>
+                `;
+                renderSafeIcons();
+                return;
+            }
+
+            container.innerHTML = filtered.map(alarm => {
+                const meta = ROOM_META[alarm.room] || ROOM_META['Lainnya'];
+                const nextDate = alarm.enabled ? getNextTriggerDate(alarm) : null;
+                const countdownText = alarm.enabled ? formatCountdown(nextDate) : 'Nonaktif';
+
+                return `
+                    <div class="bg-white rounded-2xl p-4 sm:p-5 border ${alarm.enabled ? 'border-cream-200 shadow-2xs' : 'border-cream-200/60 opacity-65'} transition flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div class="flex items-start gap-4 min-w-0">
+                            <!-- Time & Countdown -->
+                            <div class="shrink-0">
+                                <div class="font-display font-extrabold text-2xl sm:text-3xl text-charcoal-900 tabular-nums leading-none">
+                                    ${alarm.time}
+                                </div>
+                                <div class="text-[11px] font-semibold mt-1.5 ${alarm.enabled ? 'text-sage-600' : 'text-charcoal-700'}">
+                                    ${countdownText}
+                                </div>
+                            </div>
+
+                            <!-- Details -->
+                            <div class="min-w-0 flex-1">
+                                <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                                    <span class="text-[11px] font-bold px-2 py-0.5 rounded-full border ${meta.color}">
+                                        ${meta.icon} ${alarm.room}
+                                    </span>
+                                    <span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-cream-100 text-charcoal-700">
+                                        ${formatDaysText(alarm.days)}
+                                    </span>
+                                </div>
+                                <h3 class="font-display font-bold text-base text-charcoal-900 truncate">
+                                    ${alarm.label}
+                                </h3>
+                                <div class="flex items-center gap-3 mt-1 text-xs text-charcoal-700">
+                                    <span>${SOUND_LABELS[alarm.sound] || '🔔 Lonceng'}</span>
+                                    <span>•</span>
+                                    <span>Tunda ${alarm.snooze} mnt</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Controls: Toggle, Edit, Delete -->
+                        <div class="flex items-center justify-end gap-2 pt-3 sm:pt-0 border-t sm:border-t-0 border-cream-100 shrink-0">
+                            <button onclick="editAlarm('${alarm.id}')" title="Edit Tugas"
+                                class="p-2 rounded-xl text-charcoal-700 hover:text-sage-700 hover:bg-sage-50 transition cursor-pointer">
+                                <i data-lucide="pencil" class="w-4 h-4"></i>
+                            </button>
+                            <button onclick="deleteAlarm('${alarm.id}')" title="Hapus Tugas"
+                                class="p-2 rounded-xl text-charcoal-700 hover:text-terracotta-600 hover:bg-terracotta-50 transition cursor-pointer">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+
+                            <!-- Accessible Toggle Switch -->
+                            <label class="relative inline-flex items-center cursor-pointer ml-1">
+                                <input type="checkbox" class="sr-only peer" ${alarm.enabled ? 'checked' : ''} onchange="toggleAlarm('${alarm.id}')">
+                                <div class="w-11 h-6 bg-cream-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-sage-600"></div>
+                            </label>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            renderSafeIcons();
+        }
+
+        // ==========================================
+        // 8. FORMULIR PEMBUAT & EDITOR ALARM TUGAS
+        // ==========================================
+        function setupDayButtons() {
+            const buttons = document.querySelectorAll('.day-btn');
+            buttons.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const day = Number(btn.dataset.day);
+                    if (selectedFormDays.includes(day)) {
+                        selectedFormDays = selectedFormDays.filter(d => d !== day);
+                    } else {
+                        selectedFormDays.push(day);
+                    }
+                    updateDayButtonsUI();
+                });
+            });
+        }
+
+        function updateDayButtonsUI() {
+            const buttons = document.querySelectorAll('.day-btn');
+            buttons.forEach(btn => {
+                const day = Number(btn.dataset.day);
+                if (selectedFormDays.includes(day)) {
+                    btn.classList.remove('bg-cream-50', 'text-charcoal-700', 'border-cream-300');
+                    btn.classList.add('bg-sage-600', 'text-white', 'border-sage-600');
+                } else {
+                    btn.classList.add('bg-cream-50', 'text-charcoal-700', 'border-cream-300');
+                    btn.classList.remove('bg-sage-600', 'text-white', 'border-sage-600');
+                }
+            });
+
+            const hintEl = document.getElementById('repeat-hint');
+            if (selectedFormDays.length === 0) {
+                hintEl.innerHTML = 'Kosongkan untuk: <span class="font-semibold">Sekali Saja</span>';
+            } else if (selectedFormDays.length === 7) {
+                hintEl.innerHTML = 'Jadwal: <span class="font-semibold text-sage-700">Setiap Hari</span>';
+            } else {
+                hintEl.innerHTML = `Dipilih: <span class="font-semibold text-sage-700">${formatDaysText(selectedFormDays)}</span>`;
+            }
+        }
+
+        function selectEveryDay() {
+            if (selectedFormDays.length === 7) {
+                selectedFormDays = [];
+            } else {
+                selectedFormDays = [1, 2, 3, 4, 5, 6, 0];
+            }
+            updateDayButtonsUI();
+        }
+
+        function handleFormSubmit(event) {
+            event.preventDefault();
+            initAudioContext();
+
+            const editId = document.getElementById('edit-alarm-id').value;
+            const time = document.getElementById('alarm-time').value;
+            const label = document.getElementById('alarm-label').value.trim();
+            const room = document.getElementById('alarm-room').value;
+            const sound = document.getElementById('alarm-sound').value;
+            const snooze = Number(document.getElementById('alarm-snooze').value);
+            const notesRaw = document.getElementById('alarm-notes').value.trim();
+
+            const checklist = notesRaw
+                ? notesRaw.split(',').map(item => item.trim()).filter(Boolean)
+                : [`Kerjakan tugas: ${label}`, `Periksa kelengkapan hasil (${room})`];
+
+            if (editId) {
+                const index = alarms.findIndex(a => a.id === editId);
+                if (index !== -1) {
+                    alarms[index] = {
+                        ...alarms[index],
+                        time,
+                        label,
+                        room,
+                        days: [...selectedFormDays],
+                        sound,
+                        snooze,
+                        checklist,
+                        enabled: true
+                    };
+                    showToast('Jadwal tugas berhasil diperbarui!', 'success');
+                }
+            } else {
+                const newAlarm = {
+                    id: 'alarm-' + Date.now(),
+                    time,
+                    label,
+                    room,
+                    days: [...selectedFormDays],
+                    sound,
+                    snooze,
+                    enabled: true,
+                    checklist
+                };
+                alarms.push(newAlarm);
+                showToast(`Alarm tugas "${label}" disetel untuk pukul ${time}`, 'success');
+            }
+
+            sortAlarms();
+            saveAlarms();
+            renderAlarms();
+            resetForm();
+        }
+
+        function editAlarm(id) {
+            const alarm = alarms.find(a => a.id === id);
+            if (!alarm) return;
+
+            document.getElementById('edit-alarm-id').value = alarm.id;
+            document.getElementById('alarm-time').value = alarm.time;
+            document.getElementById('alarm-label').value = alarm.label;
+            document.getElementById('alarm-room').value = alarm.room;
+            document.getElementById('alarm-sound').value = alarm.sound;
+            document.getElementById('alarm-snooze').value = alarm.snooze;
+            document.getElementById('alarm-notes').value = (alarm.checklist || []).join(', ');
+
+            selectedFormDays = [...alarm.days];
+            updateDayButtonsUI();
+
+            document.getElementById('form-title').innerHTML = `<i data-lucide="pencil" class="w-5 h-5 text-terracotta-500"></i> Edit Alarm Tugas`;
+            document.getElementById('submit-btn').innerHTML = `<i data-lucide="save" class="w-4 h-4"></i> <span>Perbarui Jadwal</span>`;
+            document.getElementById('cancel-edit-btn').classList.remove('hidden');
+            renderSafeIcons();
+
+            document.getElementById('alarm-form').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
+        function resetForm() {
+            document.getElementById('alarm-form').reset();
+            document.getElementById('edit-alarm-id').value = '';
+            selectedFormDays = [];
+            updateDayButtonsUI();
+
+            document.getElementById('form-title').innerHTML = `<i data-lucide="plus-circle" class="w-5 h-5 text-sage-600"></i> Buat Alarm Tugas`;
+            document.getElementById('submit-btn').innerHTML = `<i data-lucide="check" class="w-4 h-4"></i> <span>Simpan Jadwal Tugas</span>`;
+            document.getElementById('cancel-edit-btn').classList.add('hidden');
+            renderSafeIcons();
+        }
+
+        function toggleAlarm(id) {
+            const alarm = alarms.find(a => a.id === id);
+            if (!alarm) return;
+            alarm.enabled = !alarm.enabled;
+            saveAlarms();
+            renderAlarms();
+            showToast(alarm.enabled ? `Alarm "${alarm.label}" diaktifkan` : `Alarm "${alarm.label}" dinonaktifkan`, 'info');
+        }
+
+        function deleteAlarm(id) {
+            const alarm = alarms.find(a => a.id === id);
+            alarms = alarms.filter(a => a.id !== id);
+            saveAlarms();
+            renderAlarms();
+            if (alarm) {
+                showToast(`Alarm tugas "${alarm.label}" dihapus`, 'info');
+            }
+        }
+
+        // ==========================================
+        // 9. FULL-SCREEN RINGING OVERLAY & SIMULASI
+        // ==========================================
+        function triggerAlarmOverlay(alarm) {
+            activeRingingAlarm = alarm;
+            const meta = ROOM_META[alarm.room] || ROOM_META['Lainnya'];
+
+            document.getElementById('ring-room-badge').textContent = `${meta.icon} ${alarm.room}`;
+            document.getElementById('ring-time').textContent = alarm.time;
+            document.getElementById('ring-title').textContent = alarm.label;
+            document.getElementById('ring-snooze-label').textContent = `Tunda (${alarm.snooze} Menit)`;
+
+            const items = (alarm.checklist && alarm.checklist.length > 0)
+                ? alarm.checklist
+                : [`Mulai kerjakan: ${alarm.label}`, `Fokus pada kategori ${alarm.room}`];
+
+            const checklistEl = document.getElementById('ring-checklist');
+            checklistEl.innerHTML = items.map((item, idx) => `
+                <label class="flex items-center gap-3 p-2 rounded-xl hover:bg-cream-50 cursor-pointer transition">
+                    <input type="checkbox" class="w-4 h-4 rounded accent-sage-600 cursor-pointer" id="chk-${idx}">
+                    <span class="text-sm text-charcoal-800 select-none">${item}</span>
+                </label>
+            `).join('');
+
+            const modal = document.getElementById('ringing-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+
+            startRingingAudioLoop(alarm.sound || 'lonceng');
+        }
+
+        function closeRingingOverlay() {
+            stopRingingAudioLoop();
+            const modal = document.getElementById('ringing-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            activeRingingAlarm = null;
+        }
+
+        function snoozeActiveAlarm() {
+            if (!activeRingingAlarm) return;
+            const snoozeMins = activeRingingAlarm.snooze || 10;
+
+            const now = new Date();
+            now.setMinutes(now.getMinutes() + snoozeMins);
+            const newHH = String(now.getHours()).padStart(2, '0');
+            const newMM = String(now.getMinutes()).padStart(2, '0');
+            const snoozedTime = `${newHH}:${newMM}`;
+
+            alarms.push({
+                id: 'snooze-' + Date.now(),
+                time: snoozedTime,
+                label: `[Tunda] ${activeRingingAlarm.label}`,
+                room: activeRingingAlarm.room,
+                days: [],
+                sound: activeRingingAlarm.sound,
+                snooze: snoozeMins,
+                enabled: true,
+                checklist: activeRingingAlarm.checklist || []
+            });
+
+            sortAlarms();
+            saveAlarms();
+            renderAlarms();
+            showToast(`Alarm tugas ditunda ${snoozeMins} menit (berbunyi pukul ${snoozedTime})`, 'info');
+            closeRingingOverlay();
+        }
+
+        function completeActiveAlarm() {
+            dailyStats.completedCount += 1;
+            saveStats();
+            showToast('Mantap! Tugas selesai & dicatat ke progres hari ini ✨', 'success');
+            closeRingingOverlay();
+        }
+
+        function triggerTestAlarm() {
+            initAudioContext();
+            const now = new Date();
+            const currentHHMM = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+
+            const sampleAlarm = alarms.find(a => a.enabled) || {
+                id: 'simulasi-1',
+                time: currentHHMM,
+                label: 'Simulasi: Kerjakan PR & Review Materi',
+                room: 'PR & Latihan Soal',
+                sound: document.getElementById('alarm-sound').value || 'melodi',
+                snooze: 5,
+                checklist: [
+                    'Buka soal & materi pembelajaran',
+                    'Kerjakan langkah pertama selama 15 menit',
+                    'Catat bagian yang perlu ditanyakan'
+                ]
+            };
+
+            triggerAlarmOverlay({
+                ...sampleAlarm,
+                time: currentHHMM
+            });
+        }
+
+        function resetDailyProgress() {
+            dailyStats.completedCount = 0;
+            saveStats();
+            showToast('Progres penyelesaian tugas hari ini telah direset.', 'info');
+        }
+
+        // ==========================================
+        // 10. TOAST NOTIFICATION (PENGGANTI ALERT)
+        // ==========================================
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+
+            const isSuccess = type === 'success';
+            const bgClass = isSuccess ? 'bg-sage-800 text-white border-sage-700' : 'bg-charcoal-800 text-white border-charcoal-700';
+            const iconName = isSuccess ? 'check-circle-2' : 'bell';
+
+            toast.className = `${bgClass} border px-4 py-3 rounded-2xl shadow-lg flex items-center gap-3 text-xs sm:text-sm font-medium pointer-events-auto transform transition-all duration-300 translate-y-2 opacity-0`;
+            toast.innerHTML = `
+                <i data-lucide="${iconName}" class="w-4 h-4 shrink-0 text-sage-200"></i>
+                <span class="flex-1">${message}</span>
+            `;
+
+            container.appendChild(toast);
+            renderSafeIcons();
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('translate-y-2', 'opacity-0');
+                setTimeout(() => toast.remove(), 300);
+            }, 3400);
+        }
+
+        // ==========================================
+        // 11. INISIALISASI APLIKASI
+        // ==========================================
+        window.addEventListener('DOMContentLoaded', () => {
+            loadState();
+            renderPresets();
+            renderAlarms();
+            setupDayButtons();
+            updateDashboardStats();
+            updateClockAndCheckAlarms();
+            renderSafeIcons();
+
+            // Buka kunci AudioContext otomatis pada sentuhan/klik pertama pengguna
+            ['pointerdown', 'keydown'].forEach(evt => {
+                document.addEventListener(evt, initAudioContext, { once: true, passive: true });
+            });
+
+            setInterval(updateClockAndCheckAlarms, 1000);
+        });
+    </script>
+</body>
+  </html>
