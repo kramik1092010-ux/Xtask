@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="id">
-<head>
+<head<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#166534">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>project dummy ikram /1/ — Pengingat Tugas & Jadwal Belajar</title>
@@ -128,7 +129,11 @@
         }
     </style>
 </head>
-<body class="min-h-screen flex flex-col antialiased selection:bg-sage-200 selection:text-charcoal-900">
+<<script>
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js');
+  }
+</script>body class="min-h-screen flex flex-col antialiased selection:bg-sage-200 selection:text-charcoal-900">
 
     <!-- Toast Notification Container (Replaces alert) -->
     <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none max-w-sm w-full px-4 sm:px-0"></div>
